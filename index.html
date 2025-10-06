@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asistente Educativo - Matemáticas</title>
+<style>
+  /* --- Estilos generales --- */
+  body {
+    font-family: 'Comic Sans MS', sans-serif;
+    color: #333;
+    padding: 20px;
+    text-align: center;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    margin: 0;
+
+    /* 🎨 Fondo degradado animado permanente */
+    background: linear-gradient(45deg, #ff9a9e, #fad0c4, #fbc2eb, #a6c1ee, #bfe9ff);
+    background-size: 400% 400%;
+    animation: gradientAnim 10s ease infinite;
+  }
+
+  @keyframes gradientAnim {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  h1, h2, h3 {
+    color: #0077cc;
+    text-shadow: 1px 1px 2px #fff;
+  }
+
+  .container {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    padding: 25px;
+    max-width: 420px;
+    margin: 0 auto 18px auto;
+    box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.2);
+  }
+
+  input[type="text"]{
+    background: #ffffff;
+    border: 1px solid #cfcfcf;
+    padding: 8px 10px;
+    border-radius: 8px;
+    width: 85%;
+    max-width: 340px;
+    font-size: 1rem;
+  }
+
+  button {
+    background-color: #0077cc;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 10px;
+    font-size: 1em;
+    transition: transform 0.2s;
+  }
+
+  button:hover {
+    background-color: #005fa3;
+    transform: scale(1.05);
+  }
+
+  .hidden {
+    display: none;
+  }
+
+  #progress-bar {
+    height: 20px;
+    width: 100%;
+    background-color: #ddd;
+    border-radius: 10px;
+    margin-top: 20px;
+  }
+
+  #progress {
+    height: 100%;
+    width: 0%;
+    background-color: #4CAF50;
+    border-radius: 10px;
+    transition: width 0.4s;
+  }
+
+  .option {
+    display: block;
+    background: #f0f8ff;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 8px auto;
+    cursor: pointer;
+    width: 90%;
+    border: 2px solid #0077cc;
+  }
+
+  .option:hover {
+    background-color: #cce6ff;
+  }
+
+  #retroalimentacion {
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  @media (max-width: 480px) {
+    .container { padding: 18px; width: 92%; }
+    input[type="text"]{ width: 90%; }
+  }
+</style>
+</head>
+<body>
+  <!-- Pantalla de inicio -->
+  <div class="container" id="inicio">
+    <h1>👋 ¡Hola! Soy tu asistente educativo</h1>
+    <p>Por favor, escribe tu nombre para comenzar:</p>
+    <input type="text" id="nombre" placeholder="Tu nombre">
+    <button id="btnIniciar">Comenzar</button>
+  </div>
+
+  <!-- Pantalla del juego -->
+  <div class="container hidden" id="juego">
+    <h2 id="saludo"></h2>
+    <div id="pregunta"></div>
+    <div id="opciones"></div>
+    <div id="retroalimentacion"></div>
+    <div id="progress-bar"><div id="progress"></div></div>
+  </div>
+
+  <!-- Pantalla final -->
+  <div class="container hidden" id="final">
+    <h2 id="mensajeFinal"></h2>
+    <button id="btnImprimir">🖨️ Imprimir resultado</button>
+    <button id="btnVolver">🔄 Volver al inicio</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const preguntas = [
+      {
+        pregunta: "¿Cuánto es 7 x 8?",
+        opciones: ["54", "56", "58", "60"],
+        correcta: "56"
+      },
+      {
+        pregunta: "¿Qué es una fracción?",
+        opciones: ["Parte de un todo", "Número entero", "Símbolo", "Operación"],
+        correcta: "Parte de un todo"
+      },
+      {
+        pregunta: "¿Cuánto es 12 ÷ 4?",
+        opciones: ["2", "3", "4", "6"],
+        correcta: "3"
+      },
+      {
+        pregunta: "Si tienes 1/2 y sumas 1/2, ¿cuánto obtienes?",
+        opciones: ["1", "2", "1/4", "3/4"],
+        correcta: "1"
+      },
+      {
+        pregunta: "¿Cuánto es 9 + 6?",
+        opciones: ["14", "15", "16", "13"],
+        correcta: "15"
+      },
+      {
+        pregunta: "¿Qué representa el numerador en una fracción?",
+        opciones: ["Las partes que se toman", "El total de partes", "El denominador", "El número mayor"],
+        correcta: "Las partes que se toman"
+      }
+    ];
+
+    let nombre = "";
+    let indice = 0;
+    let aciertos = 0;
+
+    const inicioEl = document.getElementById('inicio');
+    const juegoEl = document.getElementById('juego');
+    const finalEl = document.getElementById('final');
+    const btnIniciar = document.getElementById('btnIniciar');
+    const btnImprimir = document.getElementById('btnImprimir');
+    const btnVolver = document.getElementById('btnVolver');
+
+    function hablar(texto) {
+      if (!('speechSynthesis' in window)) return;
+      const voz = new SpeechSynthesisUtterance(texto);
+      voz.lang = "es-ES";
+      voz.rate = 1.1;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(voz);
+    }
+
+    function sonidoCorrecto() {
+      new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_6a1b181a0e.mp3").play();
+    }
+
+    function sonidoIncorrecto() {
+      new Audio("https://cdn.pixabay.com/audio/2022/03/15/audio_3f4cecd0e3.mp3").play();
+    }
+
+    function confetiCelebracion() {
+      const duracion = 1600;
+      const fin = Date.now() + duracion;
+      (function frame() {
+        confetti({
+          particleCount: 6,
+          angle: 60,
+          spread: 70,
+          origin: { x: 0 },
+          colors: ['#ff0000','#00ff00','#0000ff','#ffff00']
+        });
+        confetti({
+          particleCount: 6,
+          angle: 120,
+          spread: 70,
+          origin: { x: 1 },
+          colors: ['#ff0000','#00ff00','#0000ff','#ffff00']
+        });
+        if (Date.now() < fin) requestAnimationFrame(frame);
+      })();
+    }
+
+    function mostrarPregunta() {
+      if (indice >= preguntas.length) return finalizar();
+      const p = preguntas[indice];
+      document.getElementById("pregunta").innerHTML = `<h3>${p.pregunta}</h3>`;
+      const opcionesHTML = p.opciones.map(op =>
+        `<div class="option" onclick="verificar('${op}')">${op}</div>`
+      ).join("");
+      document.getElementById("opciones").innerHTML = opcionesHTML;
+      document.getElementById("retroalimentacion").innerHTML = "";
+      document.getElementById("progress").style.width = `${(indice / preguntas.length) * 100}%`;
+      hablar(p.pregunta);
+    }
+
+    window.verificar = function(opcionSeleccionada) {
+      const p = preguntas[indice];
+      const retro = document.getElementById("retroalimentacion");
+
+      if (opcionSeleccionada === p.correcta) {
+        aciertos++;
+        retro.innerHTML = "✅ ¡Correcto!";
+        hablar("¡Excelente!");
+        sonidoCorrecto();
+        confetiCelebracion();
+      } else {
+        retro.innerHTML = `❌ Incorrecto. Era: ${p.correcta}`;
+        hablar("Sigue intentando, tú puedes");
+        sonidoIncorrecto();
+      }
+
+      indice++;
+      setTimeout(mostrarPregunta, 1200);
+    };
+
+    btnIniciar.addEventListener('click', ()=> {
+      nombre = document.getElementById("nombre").value.trim();
+      if (!nombre) { alert("Por favor, escribe tu nombre 😊"); return; }
+      inicioEl.classList.add("hidden");
+      juegoEl.classList.remove("hidden");
+      document.getElementById("saludo").innerText = `¡Vamos, ${nombre}!`;
+      indice = 0; aciertos = 0;
+      mostrarPregunta();
+    });
+
+    function finalizar() {
+      juegoEl.classList.add("hidden");
+      finalEl.classList.remove("hidden");
+      const mensaje = `🎉 ${nombre}, obtuviste ${aciertos} de ${preguntas.length} respuestas correctas.`;
+      document.getElementById("mensajeFinal").innerText = mensaje;
+      hablar("¡Muy bien " + nombre + "! Lo hiciste genial, eres un experto en fracciones 🎉");
+      confetiCelebracion();
+      document.getElementById("progress").style.width = "100%";
+    }
+
+    btnImprimir.addEventListener('click', ()=> window.print() );
+    btnVolver.addEventListener('click', ()=> {
+      finalEl.classList.add('hidden');
+      inicioEl.classList.remove('hidden');
+      document.getElementById("nombre").value = "";
+      document.getElementById("progress").style.width = "0%";
+    });
+  });
+  </script>
+</body>
+</html>
